@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -31,55 +30,58 @@ const categories = [
 const formatPrice = (price) =>
   `৳ ${Number(price || 0).toLocaleString("en-US")}`;
 
+async function fetchCategory(slug, signal) {
+  const url = new URL(`${API_URL}/products/desktop-products`);
+  url.searchParams.set("category", slug);
+  url.searchParams.set("offer", "true");
+  url.searchParams.set("limit", "12");
+
+  const response = await fetch(url, { signal });
+
+  if (!response.ok) {
+    throw new Error(`API Error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return Array.isArray(data.products) ? data.products : [];
+}
+
 export default function SpecialPCSlider() {
-  const [products, setProducts] = useState([]);
   const [activeCategory, setActiveCategory] = useState("desktop-offer");
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [productsByCategory, setProductsByCategory] = useState({});
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     const controller = new AbortController();
 
-    async function fetchProducts() {
-      try {
-        setLoading(true);
-        setError("");
-
-      const url = new URL(`${API_URL}/products/desktop-products`);
-        url.searchParams.set("category", activeCategory);
-        url.searchParams.set("offer", "true");
-        url.searchParams.set("limit", "12");
-
-        const response = await fetch(url.toString(), {
-          cache: "no-store",
-          signal: controller.signal,
-        });
-
-        if (!response.ok) {
-          throw new Error(`API Error: ${response.status}`);
+    Promise.all(
+      categories.map(async ({ slug }) => {
+        try {
+          const items = await fetchCategory(slug, controller.signal);
+          // যেটার response আগে আসবে, সেটা আগেই দেখাবে
+          setProductsByCategory((prev) => ({ ...prev, [slug]: items }));
+        } catch (err) {
+          if (controller.signal.aborted) return;
+          console.error(`${slug} fetch error:`, err);
+          // একটা fail করলে বাকিগুলো আটকাবে না
+          setProductsByCategory((prev) => ({ ...prev, [slug]: null }));
         }
-
-        const data = await response.json();
-
-        setProducts(
-          Array.isArray(data.products) ? data.products : []
-        );
-      } catch (err) {
-        if (err.name === "AbortError") return;
-
-        console.error("Product fetch error:", err);
-        setError("প্রোডাক্ট লোড করা যায়নি।");
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    }
-
-    fetchProducts();
+      })
+    );
 
     return () => controller.abort();
-  }, [activeCategory]);
+  }, [reloadKey]);
+
+  // undefined = loading, null = error, array = data
+  const current = productsByCategory[activeCategory];
+  const loading = current === undefined;
+  const error = current === null ? "প্রোডাক্ট লোড করা যায়নি।" : "";
+  const products = current ?? [];
+
+  const retry = () => {
+    setProductsByCategory({});
+    setReloadKey((key) => key + 1);
+  };
 
   return (
     <section className="w-full overflow-hidden bg-white py-6 sm:py-8">
@@ -150,11 +152,7 @@ export default function SpecialPCSlider() {
         {!loading && error && (
           <div className="py-12 text-center text-sm text-red-500">
             {error}
-            <button
-              type="button"
-              onClick={() => setActiveCategory((value) => value)}
-              className="ml-3 underline"
-            >
+            <button type="button" onClick={retry} className="ml-3 underline">
               আবার চেষ্টা করুন
             </button>
           </div>
@@ -205,8 +203,7 @@ export default function SpecialPCSlider() {
 
               const imageSrc =
                 product.images?.find(
-                  (image) =>
-                    typeof image === "string" && image.trim()
+                  (image) => typeof image === "string" && image.trim()
                 ) ||
                 product.image ||
                 "/placeholder.png";
@@ -225,7 +222,9 @@ export default function SpecialPCSlider() {
                         loading="lazy"
                         onError={(event) => {
                           event.currentTarget.onerror = null;
-                          event.currentTarget.src = "/placeholder.png";
+                          if (!event.currentTarget.src.endsWith("/placeholder.png")) {
+                            event.currentTarget.src = "/placeholder.png";
+                          }
                         }}
                         className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
                       />
@@ -239,9 +238,7 @@ export default function SpecialPCSlider() {
 
                       <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="text-lg font-bold text-gray-950">
-                          {formatPrice(
-                            hasDiscount ? discountPrice : price
-                          )}
+                          {formatPrice(hasDiscount ? discountPrice : price)}
                         </span>
                       </div>
 
@@ -253,9 +250,7 @@ export default function SpecialPCSlider() {
                             </span>
 
                             <span className="rounded-full bg-green-100 px-3 py-1 text-[11px] font-medium text-green-700">
-                              ৳ {(
-                                price - discountPrice
-                              ).toLocaleString("en-US")} OFF
+                              {formatPrice(price - discountPrice)} OFF
                             </span>
                           </>
                         )}

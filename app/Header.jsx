@@ -1017,7 +1017,7 @@ useEffect(() => {
 <EmployeeMenu user={user} onNavigate={closeAll} />
               <Link
                 prefetch={false}
-                href="/compare"
+                href="/Compair"
                 aria-label="Compare products"
                 title="Compare products"
                 className="hidden h-10 w-10 items-center justify-center rounded-xl border border-transparent text-[#52627A] transition hover:border-slate-200 hover:bg-slate-50 hover:text-[#CF5421] dark:text-[#C0CADA] dark:hover:border-white/10 dark:hover:bg-white/5 md:flex"

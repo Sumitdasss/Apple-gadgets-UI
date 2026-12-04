@@ -106,11 +106,15 @@ export default function ComparePage() {
 
     try {
       const res = await fetch(
-        `${API_BASE}/api/dashboard/products?search=${encodeURIComponent(
+        `${API_BASE}/api/dashboard/public-search?search=${encodeURIComponent(
           value.trim()
         )}`
       );
       const data = await res.json();
+      if (!res.ok) {
+        alert(data?.message || `Search failed (${res.status})`);
+        return;
+      }
       const products = Array.isArray(data)
         ? data
         : data?.products || data?.data || [];
@@ -191,9 +195,9 @@ export default function ComparePage() {
                   </button>
 
                   <div className="w-28 h-28 sm:w-32 sm:h-32 mb-4 flex items-center justify-center">
-                    {product.image ? (
+                    {product.images?.[0] || product.image ? (
                       <img
-                        src={product.image}
+                        src={product.images?.[0] || product.image}
                         alt={product.name}
                         className="max-w-full max-h-full object-contain"
                       />

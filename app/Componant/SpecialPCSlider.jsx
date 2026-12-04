@@ -13,13 +13,6 @@ import "swiper/css/pagination";
 
 const API_URL = "https://apple-gadgets-ui-backend.vercel.app";
 
-// ==========================================
-// CATEGORY CONFIGURATION
-// ==========================================
-
-// Special PC = Desktop category, offer products only
-// Other categories = PC Components, all products
-
 const categories = [
   {
     label: "Special PC",
@@ -87,22 +80,17 @@ const categories = [
 const formatPrice = (price) =>
   `৳ ${Number(price || 0).toLocaleString("en-US")}`;
 
-// ==========================================
-// FETCH PRODUCTS
-// ==========================================
-
 async function fetchCategory(category, signal) {
   const url = new URL(`${API_URL}/products/desktop-products`);
 
-  // Category slug
   url.searchParams.set("category", category.slug);
-
-  // Limit
   url.searchParams.set("limit", "12");
 
-  // Only Special PC gets offer=true
-  if (category.offerOnly) {
+  if (category.source === "desktop") {
+    url.searchParams.set("mainCategory", "desktop");
     url.searchParams.set("offer", "true");
+  } else {
+    url.searchParams.set("mainCategory", "pc-components");
   }
 
   const response = await fetch(url.toString(), {
@@ -126,10 +114,6 @@ async function fetchCategory(category, signal) {
       : [];
 }
 
-// ==========================================
-// PRODUCT IMAGE
-// ==========================================
-
 function getImage(product) {
   if (Array.isArray(product?.images)) {
     const image = product.images.find(
@@ -146,27 +130,16 @@ function getImage(product) {
   return "/placeholder.png";
 }
 
-// ==========================================
-// MAIN COMPONENT
-// ==========================================
-
 export default function SpecialPCSlider() {
-  const [activeCategory, setActiveCategory] = useState(
-    "desktop-offer"
-  );
-
+  const [activeCategory, setActiveCategory] = useState("desktop-offer");
   const [productsByCategory, setProductsByCategory] = useState({});
   const [reloadKey, setReloadKey] = useState(0);
-
-  // ========================================
-  // FETCH ALL CATEGORIES
-  // ========================================
 
   useEffect(() => {
     const controller = new AbortController();
 
     const loadCategories = async () => {
-      await Promise.all(
+      const results = await Promise.all(
         categories.map(async (category) => {
           try {
             const products = await fetchCategory(
@@ -174,39 +147,29 @@ export default function SpecialPCSlider() {
               controller.signal
             );
 
-            if (!controller.signal.aborted) {
-              setProductsByCategory((previous) => ({
-                ...previous,
-                [category.slug]: products,
-              }));
-            }
+            return [category.slug, products];
           } catch (error) {
-            if (controller.signal.aborted) return;
+            if (controller.signal.aborted) return null;
 
-            console.error(
-              `${category.label} fetch error:`,
-              error
-            );
+            console.error(`${category.label} fetch error:`, error);
 
-            setProductsByCategory((previous) => ({
-              ...previous,
-              [category.slug]: null,
-            }));
+            return [category.slug, null];
           }
         })
       );
+
+      if (controller.signal.aborted) return;
+
+      setProductsByCategory((previous) => ({
+        ...previous,
+        ...Object.fromEntries(results.filter(Boolean)),
+      }));
     };
 
     loadCategories();
 
-    return () => {
-      controller.abort();
-    };
+    return () => controller.abort();
   }, [reloadKey]);
-
-  // ========================================
-  // CURRENT CATEGORY DATA
-  // ========================================
 
   const current = productsByCategory[activeCategory];
 
@@ -214,18 +177,10 @@ export default function SpecialPCSlider() {
   const error = current === null;
   const products = Array.isArray(current) ? current : [];
 
-  // ========================================
-  // RETRY
-  // ========================================
-
   const retry = () => {
     setProductsByCategory({});
     setReloadKey((previous) => previous + 1);
   };
-
-  // ========================================
-  // UI
-  // ========================================
 
   return (
     <section className="w-full overflow-hidden bg-white py-6 sm:py-8">
@@ -265,16 +220,13 @@ export default function SpecialPCSlider() {
 
         <div className="mb-10 flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {categories.map((category) => {
-            const active =
-              activeCategory === category.slug;
+            const active = activeCategory === category.slug;
 
             return (
               <button
                 key={category.slug}
                 type="button"
-                onClick={() =>
-                  setActiveCategory(category.slug)
-                }
+                onClick={() => setActiveCategory(category.slug)}
                 className={`shrink-0 rounded-full px-4 py-2.5 text-sm font-medium transition-all duration-200 ${
                   active
                     ? "bg-black text-white"
@@ -375,8 +327,7 @@ export default function SpecialPCSlider() {
                   : price;
 
               const hasDiscount =
-                discountPrice > 0 &&
-                discountPrice < price;
+                discountPrice > 0 && discountPrice < price;
 
               const imageSrc = getImage(product);
 
@@ -398,8 +349,7 @@ export default function SpecialPCSlider() {
                         loading="lazy"
                         onError={(event) => {
                           event.currentTarget.onerror = null;
-                          event.currentTarget.src =
-                            "/placeholder.png";
+                          event.currentTarget.src = "/placeholder.png";
                         }}
                         className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
                       />
@@ -415,9 +365,7 @@ export default function SpecialPCSlider() {
                       <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="text-lg font-bold text-gray-950">
                           {formatPrice(
-                            hasDiscount
-                              ? discountPrice
-                              : price
+                            hasDiscount ? discountPrice : price
                           )}
                         </span>
                       </div>
@@ -430,9 +378,7 @@ export default function SpecialPCSlider() {
                             </span>
 
                             <span className="rounded-full bg-green-100 px-3 py-1 text-[11px] font-medium text-green-700">
-                              {formatPrice(
-                                price - discountPrice
-                              )} OFF
+                              {formatPrice(price - discountPrice)} OFF
                             </span>
                           </>
                         )}

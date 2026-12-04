@@ -5,6 +5,7 @@
 import Link from "next/link";
 import EmployeeMenu from "./Componant/EmployeeMenue.jsx"
 import { usePathname } from "next/navigation";
+import AnimatedSearchInput from "./Componant/AnimatedSearchInput.jsx";
 import {
   ChevronDown,
   ChevronRight,
@@ -937,20 +938,19 @@ useEffect(() => {
                     className="shrink-0 text-[#8290A5] transition group-focus-within:text-[#E96B32]"
                   />
 
-                  <input
-                    type="search"
-                    value={search}
-                    onFocus={() => {
-                      setSearchFocused(true);
-                      setCategoryMenuOpen(false);
-                    }}
-                    onChange={(event) =>
-                      handleSearchChange(event.target.value)
-                    }
-                    placeholder="Search products, brands and more..."
-                    aria-label="Search products"
-                    className="w-full min-w-0 bg-transparent text-[13px] font-medium text-[#283952] outline-none placeholder:text-[#8290A5] dark:text-[#EDF2FA] dark:placeholder:text-[#8E9BB0]"
-                  />
+    <AnimatedSearchInput
+  categories={categories}
+  fallback="Search products, brands and more..."
+  type="search"
+  value={search}
+  onFocus={() => {
+    setSearchFocused(true);
+    setCategoryMenuOpen(false);
+  }}
+  onChange={(event) => handleSearchChange(event.target.value)}
+  aria-label="Search products"
+  className="w-full min-w-0 bg-transparent text-[13px] font-medium text-[#283952] outline-none placeholder:text-[#8290A5] dark:text-[#EDF2FA] dark:placeholder:text-[#8E9BB0]"
+/>
 
                   {search && (
                     <button
@@ -1169,15 +1169,16 @@ useEffect(() => {
                 size={18}
                 className="shrink-0 text-[#8290A5] group-focus-within:text-[#E96B32]"
               />
-              <input
-                type="search"
-                value={search}
-                onFocus={() => setSearchFocused(true)}
-                onChange={(event) => handleSearchChange(event.target.value)}
-                placeholder="Search products and brands..."
-                aria-label="Search products"
-                className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[#283952] outline-none placeholder:text-[#8290A5] dark:text-[#EDF2FA] dark:placeholder:text-[#8E9BB0]"
-              />
+             <AnimatedSearchInput
+  categories={categories}
+  fallback="Search products and brands..."
+  type="search"
+  value={search}
+  onFocus={() => setSearchFocused(true)}
+  onChange={(event) => handleSearchChange(event.target.value)}
+  aria-label="Search products"
+  className="min-w-0 flex-1 bg-transparent text-[13px] font-medium text-[#234b87] outline-none placeholder:text-[#8290A5] dark:text-[#EDF2FA] dark:placeholder:text-[#8E9BB0]"
+/>
               {search && (
                 <button
                   type="button"

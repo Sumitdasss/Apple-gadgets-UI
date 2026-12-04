@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useState } from "react";
+import React, { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Inter } from "next/font/google";
 import { Search, X, ChevronRight } from "lucide-react";
@@ -14,7 +14,9 @@ export default function ComparePage() {
   const { compareProducts, removeFromCompare, addToCompare } = useCompareStore();
   const [searchValue, setSearchValue] = useState(["", "", ""]);
   const [searchResults, setSearchResults] = useState([[], [], []]);
-  const [searching, setSearching] = useState([false, false, false]);
+  const [messages, setMessages] = useState(["", "", ""]);
+  const timers = useRef([]);
+  const requestIds = useRef([0, 0, 0]);
 
   // =====================================================
   // Build specification rows exactly like Product Details page
@@ -88,60 +90,49 @@ export default function ComparePage() {
   // =====================================================
   // Search
   // =====================================================
-  const handleSearch = async (index, value) => {
-    const newValues = [...searchValue];
-    newValues[index] = value;
-    setSearchValue(newValues);
+  const setAt = (setter, index, value) =>
+    setter((prev) => prev.map((item, i) => (i === index ? value : item)));
 
-    if (!value.trim()) {
-      const newResults = [...searchResults];
-      newResults[index] = [];
-      setSearchResults(newResults);
-      return;
-    }
+  const handleSearch = (index, value) => {
+    setAt(setSearchValue, index, value);
+    setAt(setSearchResults, index, []);
+    setAt(setMessages, index, "");
 
-    const newSearching = [...searching];
-    newSearching[index] = true;
-    setSearching(newSearching);
+    clearTimeout(timers.current[index]);
+    const requestId = ++requestIds.current[index];
+    const query = value.trim();
+    if (query.length < 2) return;
 
-    try {
-      const res = await fetch(
-        `${API_BASE}/api/dashboard/public-search?search=${encodeURIComponent(
-          value.trim()
-        )}`
-      );
-      const data = await res.json();
-      if (!res.ok) {
-        alert(data?.message || `Search failed (${res.status})`);
-        return;
+    setAt(setMessages, index, "Searching...");
+
+    // typing থামলে 400ms পরে একটাই request যাবে
+    timers.current[index] = setTimeout(async () => {
+      try {
+        // public API: login বা token লাগে না
+        const res = await fetch(
+          `${API_BASE}/products/public-search?search=${encodeURIComponent(query)}`
+        );
+        const data = await res.json().catch(() => null);
+        if (!res.ok) throw new Error(`Search failed (${res.status})`);
+
+        // পুরনো request-এর result বাদ
+        if (requestId !== requestIds.current[index]) return;
+
+        const products = data?.products || [];
+        setAt(setSearchResults, index, products.slice(0, 8));
+        setAt(setMessages, index, products.length ? "" : "No products found");
+      } catch (err) {
+        console.error(err);
+        if (requestId !== requestIds.current[index]) return;
+        setAt(setMessages, index, "এই মুহূর্তে search করা যাচ্ছে না।");
       }
-      const products = Array.isArray(data)
-        ? data
-        : data?.products || data?.data || [];
-
-      const newResults = [...searchResults];
-      newResults[index] = products.slice(0, 8);
-      setSearchResults(newResults);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      const newSearching = [...searching];
-      newSearching[index] = false;
-      setSearching(newSearching);
-    }
+    }, 400);
   };
 
   const handleSelectProduct = (index, product) => {
     // Make sure we keep the full product (especially specifications)
     addToCompare(product);
-
-    const newValues = [...searchValue];
-    newValues[index] = "";
-    setSearchValue(newValues);
-
-    const newResults = [...searchResults];
-    newResults[index] = [];
-    setSearchResults(newResults);
+    handleSearch(index, "");
   };
 
   const emptySlots = Math.max(0, 3 - compareProducts.length);
@@ -213,7 +204,7 @@ export default function ComparePage() {
                   </h4>
 
                   <div className="text-lg font-bold text-gray-900 mb-4">
-                    ৳{product.price?.toLocaleString() || "—"}
+                    ৳{Number(product.discountPrice || product.price || 0).toLocaleString()}
                   </div>
 
                   <div className="flex gap-2 w-full">
@@ -254,6 +245,12 @@ export default function ComparePage() {
                         className="w-full h-10 pl-9 pr-3 rounded-full border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-orange-500/30 focus:border-orange-400"
                       />
                     </div>
+
+                    {messages[slotIndex] && (
+                      <p className="mb-2 text-center text-xs text-gray-500">
+                        {messages[slotIndex]}
+                      </p>
+                    )}
 
                     {/* Search dropdown */}
                     {searchResults[slotIndex]?.length > 0 && (

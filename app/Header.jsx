@@ -6,6 +6,7 @@ import Link from "next/link";
 import EmployeeMenu from "./Componant/EmployeeMenue.jsx"
 import { usePathname } from "next/navigation";
 import AnimatedSearchInput from "./Componant/AnimatedSearchInput.jsx";
+import ToolsMenu from "./Componant/ToolsMenu.jsx";
 import {
   ChevronDown,
   ChevronRight,
@@ -1015,15 +1016,7 @@ useEffect(() => {
                 Offers
               </Link>
 <EmployeeMenu user={user} onNavigate={closeAll} />
-              <Link
-                prefetch={false}
-                href="/Compair"
-                aria-label="Compare products"
-                title="Compare products"
-                className="hidden h-10 w-10 items-center justify-center rounded-xl border border-transparent text-[#52627A] transition hover:border-slate-200 hover:bg-slate-50 hover:text-[#CF5421] dark:text-[#C0CADA] dark:hover:border-white/10 dark:hover:bg-white/5 md:flex"
-              >
-                <span className="text-xl leading-none">⇄</span>
-              </Link>
+             <ToolsMenu onNavigate={closeAll} />
 
               {mounted && (
                 <button

@@ -524,7 +524,8 @@ export default function PCBuilder() {
       <article
         key={category.key}
         className={`
-          flex items-center gap-4 px-5 py-4 rounded-2xl border bg-white transition-all
+          flex flex-col gap-3 rounded-2xl border bg-white p-4 transition-all
+          sm:flex-row sm:items-center sm:gap-4 sm:px-5 sm:py-4
           ${
             !product
               ? "border-dashed border-gray-200"
@@ -532,71 +533,76 @@ export default function PCBuilder() {
           }
         `}
       >
-        {/* IMAGE / ICON */}
-        <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-xl bg-gray-50 overflow-hidden">
-          {product && getProductImage(product) ? (
-            <img
-              src={getProductImage(product)}
-              alt={getProductName(product)}
-              className="h-full w-full object-contain p-1.5"
-            />
+        <div className="flex items-center gap-3 sm:gap-4 flex-1 min-w-0">
+          {/* IMAGE / ICON */}
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-gray-50 overflow-hidden sm:h-14 sm:w-14">
+            {product && getProductImage(product) ? (
+              <img
+                src={getProductImage(product)}
+                alt={getProductName(product)}
+                className="h-full w-full object-contain p-1.5"
+              />
+            ) : (
+              <Icon size={24} strokeWidth={1.5} className="text-gray-400 sm:size-[26px]" />
+            )}
+          </div>
+
+          {/* INFO */}
+          <div className="flex-1 min-w-0">
+            <div className="font-medium text-gray-900 text-sm sm:text-base">
+              {category.name}
+            </div>
+            {product ? (
+              <div className="mt-0.5 truncate text-xs text-gray-500 sm:text-sm">
+                {getProductName(product)}
+              </div>
+            ) : null}
+          </div>
+        </div>
+
+        {/* PRICE + ACTIONS */}
+        <div className="flex items-center justify-between gap-3 sm:justify-end sm:gap-4">
+          {product && (
+            <div className="text-right">
+              <div className="font-semibold text-gray-900 text-sm sm:text-base">
+                {formatBDT(getProductPrice(product))}
+              </div>
+            </div>
+          )}
+
+          {product ? (
+            <div className="flex shrink-0 items-center gap-2">
+              <button
+                type="button"
+                title="Remove"
+                aria-label={`Remove ${category.name}`}
+                onClick={() => removeProduct(category.key)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors"
+              >
+                <X size={18} />
+              </button>
+
+              <button
+                type="button"
+                title="Replace"
+                aria-label={`Replace ${category.name}`}
+                onClick={() => chooseProduct(category)}
+                className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors"
+              >
+                <RefreshCw size={16} />
+              </button>
+            </div>
           ) : (
-            <Icon size={26} strokeWidth={1.5} className="text-gray-400" />
+            <button
+              type="button"
+              onClick={() => chooseProduct(category)}
+              className="flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors shadow-sm"
+            >
+              <Plus size={16} />
+              Choose
+            </button>
           )}
         </div>
-
-        {/* INFO */}
-        <div className="flex-1 min-w-0">
-          <div className="font-medium text-gray-900">{category.name}</div>
-          {product ? (
-            <div className="mt-0.5 truncate text-sm text-gray-500">
-              {getProductName(product)}
-            </div>
-          ) : null}
-        </div>
-
-        {/* PRICE */}
-        {product && (
-          <div className="shrink-0 text-right">
-            <div className="font-semibold text-gray-900">
-              {formatBDT(getProductPrice(product))}
-            </div>
-          </div>
-        )}
-
-        {/* ACTIONS */}
-        {product ? (
-          <div className="flex shrink-0 items-center gap-2 ml-2">
-            <button
-              type="button"
-              title="Remove"
-              aria-label={`Remove ${category.name}`}
-              onClick={() => removeProduct(category.key)}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors"
-            >
-              <X size={18} />
-            </button>
-
-            <button
-              type="button"
-              title="Replace"
-              aria-label={`Replace ${category.name}`}
-              onClick={() => chooseProduct(category)}
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-gray-200 text-gray-500 hover:bg-blue-50 hover:text-blue-600 hover:border-blue-200 transition-colors"
-            >
-              <RefreshCw size={16} />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => chooseProduct(category)}
-            className="flex shrink-0 items-center gap-1.5 rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors shadow-sm"
-          >
-            <Plus size={16} />
-            Choose
-          </button>
-        )}
       </article>
     );
   };
@@ -618,72 +624,74 @@ export default function PCBuilder() {
   // ========================================
 
   return (
-    <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto max-w-[1440px] px-3 py-6 sm:px-5 sm:py-8 lg:px-8">
       {/* BREADCRUMB */}
-      <div className="mb-6 flex items-center gap-2 text-sm text-gray-500">
+      <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-gray-500 sm:mb-6">
         <Link href="/" className="hover:text-blue-600 transition-colors">
           Home
         </Link>
         <span>›</span>
-        <span className="text-gray-800 font-medium">PC Builder</span>
+        <span className="font-medium text-gray-800">PC Builder</span>
       </div>
 
       {/* TOP HEADER */}
-      <section className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <section className="mb-5 flex flex-col gap-4 sm:mb-6 sm:flex-row sm:items-center sm:justify-between">
         <Link href="/" className="flex items-center gap-3">
-          <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-blue-600 text-sm font-bold text-white shadow-sm">
+          <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-600 text-sm font-bold text-white shadow-sm sm:h-11 sm:w-11">
             AG
           </span>
-          <span className="text-xl font-semibold tracking-tight text-gray-900">
+          <span className="text-lg font-semibold tracking-tight text-gray-900 sm:text-xl">
             computers
           </span>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
           <button
             type="button"
             onClick={addToCart}
-            className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
           >
-            <ShoppingCart size={18} />
-            <span>Add to cart</span>
+            <ShoppingCart size={17} />
+            <span className="hidden xs:inline sm:inline">Add to cart</span>
           </button>
 
           <button
             type="button"
             onClick={downloadPDF}
-            className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
           >
-            <FileText size={18} />
+            <FileText size={17} />
             <span>PDF</span>
           </button>
 
           <button
             type="button"
             onClick={shareBuild}
-            className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
           >
-            <Share2 size={18} />
+            <Share2 size={17} />
             <span>Share</span>
           </button>
 
           <button
             type="button"
             onClick={clearBuild}
-            className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors"
+            className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-colors"
           >
-            <Trash2 size={18} />
+            <Trash2 size={17} />
             <span>Clear</span>
           </button>
         </div>
       </section>
 
       {/* TOTAL SUMMARY CARD */}
-      <section className="mb-8 flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+      <section className="mb-6 flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:mb-8 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">PC Builder</h1>
+          <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
+            PC Builder
+          </h1>
 
-          <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-sm text-gray-600">
+          <label className="mt-2.5 flex cursor-pointer items-center gap-2.5 text-sm text-gray-600 sm:mt-3">
             <input
               type="checkbox"
               checked={hideEmpty}
@@ -694,8 +702,8 @@ export default function PCBuilder() {
           </label>
         </div>
 
-        <div className="text-right">
-          <strong className="block text-3xl font-bold text-blue-600">
+        <div className="text-left sm:text-right">
+          <strong className="block text-2xl font-bold text-blue-600 sm:text-3xl">
             {formatBDT(total)}
           </strong>
           <span className="mt-1 block text-sm text-gray-500">
@@ -706,7 +714,7 @@ export default function PCBuilder() {
 
       {/* NOTIFICATION */}
       {notice && (
-        <div className="mb-6 flex items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50 px-5 py-3.5 text-sm text-blue-800">
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border border-blue-100 bg-blue-50 px-4 py-3 text-sm text-blue-800 sm:mb-6 sm:px-5 sm:py-3.5">
           <span>{notice}</span>
           <button
             type="button"
@@ -720,17 +728,17 @@ export default function PCBuilder() {
       )}
 
       {/* PC COMPONENTS */}
-      <section className="mb-10">
-        <h2 className="mb-5 text-lg font-semibold text-gray-900">
+      <section className="mb-8 sm:mb-10">
+        <h2 className="mb-4 text-base font-semibold text-gray-900 sm:mb-5 sm:text-lg">
           PC Components
         </h2>
 
         {categoriesLoading ? (
-          <div className="flex min-h-[220px] items-center justify-center rounded-2xl border border-dashed border-gray-200 text-gray-500">
+          <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-dashed border-gray-200 text-gray-500 sm:min-h-[220px]">
             Loading PC components...
           </div>
         ) : categoryError ? (
-          <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-100 bg-red-50 px-5 py-4 text-sm text-red-700">
+          <div className="flex items-center justify-between gap-3 rounded-2xl border border-red-100 bg-red-50 px-4 py-3.5 text-sm text-red-700 sm:px-5 sm:py-4">
             <span>{categoryError}</span>
             <button
               type="button"
@@ -742,7 +750,7 @@ export default function PCBuilder() {
             </button>
           </div>
         ) : categories.length === 0 ? (
-          <div className="flex min-h-[220px] items-center justify-center rounded-2xl border border-dashed border-gray-200 text-gray-500">
+          <div className="flex min-h-[200px] items-center justify-center rounded-2xl border border-dashed border-gray-200 text-gray-500 sm:min-h-[220px]">
             No PC component subcategories found.
           </div>
         ) : (
@@ -755,12 +763,12 @@ export default function PCBuilder() {
       </section>
 
       {/* BUILD SUMMARY */}
-      <section className="mb-8 grid grid-cols-1 gap-6 rounded-2xl border border-gray-100 bg-gray-50/80 p-6 sm:grid-cols-2">
+      <section className="mb-6 grid grid-cols-1 gap-5 rounded-2xl border border-gray-100 bg-gray-50/80 p-5 sm:mb-8 sm:grid-cols-2 sm:gap-6 sm:p-6">
         <div>
           <span className="block text-sm text-gray-500">
             Total Selected Components
           </span>
-          <strong className="mt-1.5 block text-xl font-semibold text-gray-900">
+          <strong className="mt-1.5 block text-lg font-semibold text-gray-900 sm:text-xl">
             {selectedCount} Items
           </strong>
         </div>
@@ -769,7 +777,7 @@ export default function PCBuilder() {
           <span className="block text-sm text-gray-500">
             Total PC Build Price
           </span>
-          <strong className="mt-1.5 block text-xl font-semibold text-blue-600">
+          <strong className="mt-1.5 block text-lg font-semibold text-blue-600 sm:text-xl">
             {formatBDT(total)}
           </strong>
         </div>
@@ -780,7 +788,7 @@ export default function PCBuilder() {
         <button
           type="button"
           onClick={saveBuild}
-          className="rounded-xl border border-gray-300 bg-white px-7 py-3.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+          className="w-full rounded-xl border border-gray-300 bg-white px-6 py-3.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors sm:w-auto sm:px-7"
         >
           Save Build
         </button>
@@ -788,7 +796,7 @@ export default function PCBuilder() {
         <button
           type="button"
           onClick={addToCart}
-          className="flex items-center justify-center gap-2.5 rounded-xl bg-blue-600 px-7 py-3.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors shadow-sm"
+          className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors shadow-sm sm:w-auto sm:px-7"
         >
           <ShoppingCart size={18} />
           Add Build to Cart · {formatBDT(total)}

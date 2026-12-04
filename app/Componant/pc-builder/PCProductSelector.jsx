@@ -29,6 +29,7 @@ import {
   ChevronUp,
   ArrowLeft,
   Filter,
+  X,
 } from "lucide-react";
 
 import {
@@ -433,9 +434,9 @@ export default function PCProductSelector({ categorySlug }) {
   const CategoryIcon = category.icon;
 
   return (
-    <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-6 lg:px-8">
+    <main className="mx-auto max-w-[1440px] px-3 py-6 sm:px-5 sm:py-8 lg:px-8">
       {/* Breadcrumb */}
-      <div className="mb-6 flex items-center gap-2 text-sm text-gray-500">
+      <div className="mb-5 flex flex-wrap items-center gap-2 text-sm text-gray-500">
         <Link href="/" className="hover:text-blue-600 transition-colors">
           Home
         </Link>
@@ -451,14 +452,16 @@ export default function PCProductSelector({ categorySlug }) {
       </div>
 
       {/* Header */}
-      <div className="mb-8 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-4">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-blue-50 text-blue-600">
-            <CategoryIcon size={28} strokeWidth={1.6} />
+      <div className="mb-6 flex flex-col gap-4 sm:mb-8 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-center gap-3 sm:gap-4">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-blue-600 sm:h-14 sm:w-14 sm:rounded-2xl">
+            <CategoryIcon size={24} strokeWidth={1.6} className="sm:size-7" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">{category.name}</h1>
-            <p className="mt-0.5 text-sm text-gray-500">
+            <h1 className="text-xl font-bold text-gray-900 sm:text-2xl">
+              {category.name}
+            </h1>
+            <p className="mt-0.5 text-xs text-gray-500 sm:text-sm">
               Select your preferred component
             </p>
           </div>
@@ -466,163 +469,200 @@ export default function PCProductSelector({ categorySlug }) {
 
         <Link
           href="/tools/pc-builder"
-          className="inline-flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors sm:w-auto"
         >
           <ArrowLeft size={17} />
           Back to Builder
         </Link>
       </div>
 
-      <div className="flex flex-col gap-6 lg:flex-row">
+      <div className="flex flex-col gap-5 lg:flex-row lg:gap-6">
         {/* ===================== FILTER SIDEBAR ===================== */}
-        <aside className="w-full shrink-0 lg:w-72">
-          {/* Mobile filter toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileFiltersOpen(!mobileFiltersOpen)}
-            className="mb-4 flex w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 text-sm font-medium lg:hidden"
+       {/* ===================== FILTER SIDEBAR ===================== */}
+<aside className="w-full shrink-0 lg:w-72 xl:w-80">
+  {/* Mobile Filter Button */}
+  <button
+    type="button"
+    onClick={() => setMobileFiltersOpen(true)}
+    className="mb-4 flex w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3.5 text-sm font-medium shadow-sm lg:hidden"
+  >
+    <span className="flex items-center gap-2">
+      <Filter size={18} />
+      Filters & Sort
+    </span>
+    <ChevronDown size={18} />
+  </button>
+
+  {/* Mobile Filter Drawer Overlay */}
+  {mobileFiltersOpen && (
+    <div
+      className="fixed inset-0 z-[100] bg-black/50 lg:hidden"
+      onClick={() => setMobileFiltersOpen(false)}
+    />
+  )}
+
+  {/* Filter Panel */}
+  <div
+    className={`
+    fixed inset-y-0 left-0 z-[10010] w-[85%] max-w-sm transform overflow-y-auto bg-white shadow-2xl transition-transform duration-300 ease-in-out
+    lg:static lg:z-auto lg:w-full lg:max-w-none lg:transform-none lg:overflow-visible lg:shadow-none lg:bg-transparent
+    ${mobileFiltersOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
+  `}
+  >
+    {/* Mobile Header */}
+    <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-100 bg-white px-5 py-4 lg:hidden">
+      <h2 className="text-lg font-semibold text-gray-900">Filters</h2>
+      <button
+        type="button"
+        onClick={() => setMobileFiltersOpen(false)}
+        className="rounded-lg p-1.5 hover:bg-gray-100 transition-colors"
+      >
+        <X size={20} />
+      </button>
+    </div>
+
+    <div className="p-5 lg:p-0">
+      <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm lg:sticky lg:top-6">
+        <h2 className="mb-4 hidden text-base font-semibold text-gray-900 lg:block">
+          Filters
+        </h2>
+
+        {/* Price Range */}
+        <FilterSection
+          title="Price Range"
+          open={openFilters.Price !== false}
+          onToggle={() => toggleSection("Price")}
+        >
+          <div className="flex items-center gap-2">
+            <input
+              type="number"
+              min="0"
+              value={minPrice}
+              onChange={(e) => setMinPrice(e.target.value)}
+              placeholder="Min"
+              className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            />
+            <span className="text-gray-400">–</span>
+            <input
+              type="number"
+              min="0"
+              value={maxPrice}
+              onChange={(e) => setMaxPrice(e.target.value)}
+              placeholder="Max"
+              className="w-full rounded-lg border border-gray-200 px-3 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+            />
+          </div>
+        </FilterSection>
+
+        {/* Availability */}
+        <FilterSection
+          title="Availability"
+          open={openFilters.Stock !== false}
+          onToggle={() => toggleSection("Stock")}
+        >
+          <label className="flex cursor-pointer items-center gap-2.5 text-sm text-gray-700">
+            <input
+              type="checkbox"
+              checked={excludeStock}
+              onChange={(e) => setExcludeStock(e.target.checked)}
+              className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+            />
+            Exclude Out of Stock
+          </label>
+        </FilterSection>
+
+        {/* Dynamic Filters */}
+        {filterGroups.map((group) => (
+          <FilterSection
+            key={group.title}
+            title={group.title}
+            open={openFilters[group.title] !== false}
+            onToggle={() => toggleSection(group.title)}
           >
-            <span className="flex items-center gap-2">
-              <Filter size={18} />
-              Filters
-            </span>
-            {mobileFiltersOpen ? <ChevronUp size={18} /> : <ChevronDown size={18} />}
-          </button>
-
-          <div
-            className={`space-y-4 ${
-              mobileFiltersOpen ? "block" : "hidden lg:block"
-            }`}
-          >
-            <div className="rounded-2xl border border-gray-100 bg-white p-5 shadow-sm">
-              <h2 className="mb-4 text-base font-semibold text-gray-900">
-                Filters
-              </h2>
-
-              {/* Price Range */}
-              <FilterSection
-                title="Price Range"
-                open={openFilters.Price !== false}
-                onToggle={() => toggleSection("Price")}
-              >
-                <div className="flex items-center gap-2">
-                  <input
-                    type="number"
-                    min="0"
-                    value={minPrice}
-                    onChange={(e) => setMinPrice(e.target.value)}
-                    placeholder="Min"
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                  />
-                  <span className="text-gray-400">–</span>
-                  <input
-                    type="number"
-                    min="0"
-                    value={maxPrice}
-                    onChange={(e) => setMaxPrice(e.target.value)}
-                    placeholder="Max"
-                    className="w-full rounded-lg border border-gray-200 px-3 py-2 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                  />
-                </div>
-              </FilterSection>
-
-              {/* Availability */}
-              <FilterSection
-                title="Availability"
-                open={openFilters.Stock !== false}
-                onToggle={() => toggleSection("Stock")}
-              >
-                <label className="flex cursor-pointer items-center gap-2.5 text-sm text-gray-700">
+            <div className="max-h-52 space-y-2.5 overflow-y-auto pr-1">
+              {group.values.map((value) => (
+                <label
+                  key={value}
+                  className="flex cursor-pointer items-center gap-2.5 text-sm text-gray-700"
+                >
                   <input
                     type="checkbox"
-                    checked={excludeStock}
-                    onChange={(e) => setExcludeStock(e.target.checked)}
+                    checked={(selectedFilters[group.title] || []).includes(value)}
+                    onChange={() => toggleFilter(group.title, value)}
                     className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
                   />
-                  Exclude Out of Stock
+                  <span className="truncate">{value}</span>
                 </label>
-              </FilterSection>
-
-              {/* Dynamic Filters */}
-              {filterGroups.map((group) => (
-                <FilterSection
-                  key={group.title}
-                  title={group.title}
-                  open={openFilters[group.title] !== false}
-                  onToggle={() => toggleSection(group.title)}
-                >
-                  <div className="max-h-48 space-y-2 overflow-y-auto pr-1">
-                    {group.values.map((value) => (
-                      <label
-                        key={value}
-                        className="flex cursor-pointer items-center gap-2.5 text-sm text-gray-700"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={(selectedFilters[group.title] || []).includes(
-                            value
-                          )}
-                          onChange={() => toggleFilter(group.title, value)}
-                          className="h-4 w-4 rounded border-gray-300 text-blue-600 focus:ring-blue-500"
-                        />
-                        <span className="truncate">{value}</span>
-                      </label>
-                    ))}
-                  </div>
-                </FilterSection>
               ))}
             </div>
-          </div>
-        </aside>
+          </FilterSection>
+        ))}
+
+        {/* Mobile Apply Button */}
+        <button
+          type="button"
+          onClick={() => setMobileFiltersOpen(false)}
+          className="mt-6 w-full rounded-xl bg-blue-600 py-3.5 text-sm font-medium text-white lg:hidden"
+        >
+          Apply Filters
+        </button>
+      </div>
+    </div>
+  </div>
+</aside>
 
         {/* ===================== PRODUCT AREA ===================== */}
-        <section className="flex-1">
+        <section className="flex-1 min-w-0">
           {/* Toolbar */}
-          <div className="mb-6 flex flex-col gap-4 rounded-2xl border border-gray-100 bg-white p-5 shadow-sm sm:flex-row sm:items-center sm:justify-between">
-            <div>
-              <h2 className="text-lg font-semibold text-gray-900">
-                {category.name}
-              </h2>
-              <p className="mt-0.5 text-sm text-gray-500">
-                Showing {filteredProducts.length} items
-              </p>
-            </div>
-
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              {/* Search */}
-              <div className="relative">
-                <Search
-                  size={17}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
-                />
-                <input
-                  type="text"
-                  placeholder={`Search ${category.name}`}
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="w-full rounded-xl border border-gray-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 sm:w-64"
-                />
+          <div className="mb-5 rounded-2xl border border-gray-100 bg-white p-4 shadow-sm sm:mb-6 sm:p-5">
+            <div className="flex flex-col gap-4">
+              <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+                <div>
+                  <h2 className="text-base font-semibold text-gray-900 sm:text-lg">
+                    {category.name}
+                  </h2>
+                  <p className="text-xs text-gray-500 sm:text-sm">
+                    Showing {filteredProducts.length} items
+                  </p>
+                </div>
               </div>
 
-              {/* Sort */}
-              <select
-                value={sort}
-                onChange={(e) => setSort(e.target.value)}
-                className="rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-              >
-                <option value="default">Sort By</option>
-                <option value="low">Price: Low to High</option>
-                <option value="high">Price: High to Low</option>
-                <option value="name">Name: A to Z</option>
-              </select>
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                {/* Search */}
+                <div className="relative flex-1">
+                  <Search
+                    size={17}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"
+                  />
+                  <input
+                    type="text"
+                    placeholder={`Search ${category.name}`}
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    className="w-full rounded-xl border border-gray-200 py-2.5 pl-10 pr-4 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
+                  />
+                </div>
+
+                {/* Sort */}
+                <select
+                  value={sort}
+                  onChange={(e) => setSort(e.target.value)}
+                  className="w-full rounded-xl border border-gray-200 bg-white px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 sm:w-48"
+                >
+                  <option value="default">Sort By</option>
+                  <option value="low">Price: Low to High</option>
+                  <option value="high">Price: High to Low</option>
+                  <option value="name">Name: A to Z</option>
+                </select>
+              </div>
             </div>
           </div>
 
           {/* Products Grid */}
           {filteredProducts.length === 0 ? (
-            <div className="flex min-h-[320px] flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-white text-center">
-              <Search size={42} className="mb-4 text-gray-300" />
-              <h3 className="text-lg font-medium text-gray-700">
+            <div className="flex min-h-[280px] flex-col items-center justify-center rounded-2xl border border-dashed border-gray-200 bg-white px-4 text-center sm:min-h-[320px]">
+              <Search size={40} className="mb-3 text-gray-300 sm:mb-4 sm:size-11" />
+              <h3 className="text-base font-medium text-gray-700 sm:text-lg">
                 No products found
               </h3>
               <p className="mt-1 text-sm text-gray-500">
@@ -630,7 +670,7 @@ export default function PCProductSelector({ categorySlug }) {
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
               {filteredProducts.map((product) => {
                 const image = getProductImage(product);
                 const price = getProductPrice(product);
@@ -645,13 +685,13 @@ export default function PCProductSelector({ categorySlug }) {
                     className="group flex flex-col overflow-hidden rounded-2xl border border-gray-100 bg-white shadow-sm transition-all hover:shadow-md"
                   >
                     {/* Image */}
-                    <div className="relative flex h-48 items-center justify-center bg-gray-50 p-6">
+                    <div className="relative flex h-40 items-center justify-center bg-gray-50 p-5 sm:h-48 sm:p-6">
                       {image ? (
                         <img
                           src={image}
                           alt={getProductName(product)}
                           loading="lazy"
-                          className="h-full w-full object-contain transition-transform group-hover:scale-105"
+                          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-105"
                         />
                       ) : (
                         <div className="text-sm text-gray-400">No Image</div>
@@ -659,24 +699,24 @@ export default function PCProductSelector({ categorySlug }) {
                     </div>
 
                     {/* Content */}
-                    <div className="flex flex-1 flex-col p-5">
+                    <div className="flex flex-1 flex-col p-4 sm:p-5">
                       {product.brand && (
-                        <span className="mb-1.5 text-xs font-medium uppercase tracking-wide text-blue-600">
+                        <span className="mb-1 text-xs font-medium uppercase tracking-wide text-blue-600">
                           {product.brand}
                         </span>
                       )}
 
-                      <h3 className="line-clamp-2 text-sm font-medium text-gray-900">
+                      <h3 className="line-clamp-2 text-sm font-medium leading-snug text-gray-900">
                         {getProductName(product)}
                       </h3>
 
-                      <div className="mt-3">
-                        <div className="text-lg font-bold text-gray-900">
+                      <div className="mt-2.5 sm:mt-3">
+                        <div className="text-base font-bold text-gray-900 sm:text-lg">
                           {formatBDT(price)}
                         </div>
 
                         {oldPrice > price && (
-                          <div className="mt-1 flex items-center gap-2 text-sm">
+                          <div className="mt-1 flex items-center gap-2 text-xs sm:text-sm">
                             <del className="text-gray-400">
                               {formatBDT(oldPrice)}
                             </del>
@@ -688,7 +728,7 @@ export default function PCProductSelector({ categorySlug }) {
                       </div>
 
                       <div
-                        className={`mt-3 text-xs font-medium ${
+                        className={`mt-2 text-xs font-medium ${
                           inStock ? "text-green-600" : "text-red-500"
                         }`}
                       >
@@ -702,7 +742,7 @@ export default function PCProductSelector({ categorySlug }) {
                         className={`mt-4 flex w-full items-center justify-center gap-2 rounded-xl py-3 text-sm font-medium transition-colors ${
                           !inStock || isSelecting
                             ? "cursor-not-allowed bg-gray-100 text-gray-400"
-                            : "bg-blue-600 text-white hover:bg-blue-700"
+                            : "bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-800"
                         }`}
                       >
                         <Plus size={17} />

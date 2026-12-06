@@ -3,6 +3,8 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { Plus_Jakarta_Sans, Manrope } from "next/font/google";
 import "./globals.css";
 import Header from "./Header";
+import Footer from "./Componant/Footer";
+
 import Providers from "./Provider";
 import { Toaster } from "react-hot-toast";
 const geistSans = Geist({
@@ -59,6 +61,7 @@ export default function RootLayout({
     zIndex: 999999,
   }}
 />
+<Footer/>
         </Providers>
       </body>
     </html>

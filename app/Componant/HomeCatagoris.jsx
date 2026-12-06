@@ -5,12 +5,35 @@ import Link from "next/link";
 
 const API_BASE = "https://apple-gadgets-ui-backend.vercel.app";
 
-// Fallback images
+// =========================================
+// IMAGE HELPERS
+// =========================================
 
+// category এর ছবির URL বের করা (কয়েকটা সম্ভাব্য field দেখা হয়)
+const getCategoryImage = (category) => {
+  const value =
+    category?.image ||
+    category?.imageUrl ||
+    category?.thumbnail ||
+    category?.icon ||
+    "";
+
+  return typeof value === "string" ? value.trim() : "";
+};
+
+// ছবি না থাকলে বা লোড না হলে নামের প্রথম অক্ষর দেখানো হবে
+const getInitial = (name) =>
+  String(name || "C")
+    .trim()
+    .charAt(0)
+    .toUpperCase();
 
 export default function FeaturedCategories() {
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // যে category গুলোর ছবি লোড হয়নি তাদের key এখানে থাকবে
+  const [failedImages, setFailedImages] = useState({});
 
   // =========================================
   // SLUG GENERATOR
@@ -36,55 +59,11 @@ export default function FeaturedCategories() {
   // NORMALIZE CATEGORY DATA
   // =========================================
   const normalizeCategories = (data) => {
-    // -----------------------------------------
-    // Case 1:
-    // API returns:
-    // { categories: [...] }
-    // -----------------------------------------
-    if (Array.isArray(data?.categories)) {
-      return data.categories;
-    }
-
-    // -----------------------------------------
-    // Case 2:
-    // API returns:
-    // { data: [...] }
-    // -----------------------------------------
-    if (Array.isArray(data?.data)) {
-      return data.data;
-    }
-
-    // -----------------------------------------
-    // Case 3:
-    // API directly returns array
-    // -----------------------------------------
-    if (Array.isArray(data)) {
-      return data;
-    }
-
-    // -----------------------------------------
-    // Case 4:
-    // Tree API returns something like:
-    //
-    // {
-    //   mainCategories: [...]
-    // }
-    // -----------------------------------------
-    if (Array.isArray(data?.mainCategories)) {
-      return data.mainCategories;
-    }
-
-    // -----------------------------------------
-    // Case 5:
-    // Tree API returns:
-    //
-    // {
-    //   tree: [...]
-    // }
-    // -----------------------------------------
-    if (Array.isArray(data?.tree)) {
-      return data.tree;
-    }
+    if (Array.isArray(data?.categories)) return data.categories;
+    if (Array.isArray(data?.data)) return data.data;
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.mainCategories)) return data.mainCategories;
+    if (Array.isArray(data?.tree)) return data.tree;
 
     return [];
   };
@@ -99,10 +78,7 @@ export default function FeaturedCategories() {
       try {
         setLoading(true);
 
-        // NEW CATEGORY TREE API
         const endpoint = `${API_BASE}/category/tree`;
-
-        console.log("Loading featured categories from:", endpoint);
 
         const response = await fetch(endpoint, {
           method: "GET",
@@ -111,58 +87,30 @@ export default function FeaturedCategories() {
 
         const text = await response.text();
 
-        // -----------------------------------------
-        // Check HTTP status BEFORE JSON.parse
-        // -----------------------------------------
         if (!response.ok) {
           console.error("Category API error:", response.status, text);
-
           throw new Error(`Category API returned ${response.status}`);
         }
 
-        // -----------------------------------------
-        // Parse JSON safely
-        // -----------------------------------------
         let data;
 
         try {
           data = JSON.parse(text);
         } catch (jsonError) {
           console.error("Category API did not return JSON:", text);
-
           throw new Error("Category API returned invalid JSON");
         }
 
-        console.log("Category API response:", data);
-
         const list = normalizeCategories(data);
 
-        // -----------------------------------------
-        // New 4-level category structure
-        // -----------------------------------------
-        //
-        // Main Category
-        //     ↓
-        // Sub Category
-        //     ↓
-        // Child Category
-        //     ↓
-        // Sub Child Category
-        //
-        // Featured section should show MAIN categories.
-        // -----------------------------------------
-
+        // Featured section এ MAIN category গুলো দেখানো হবে
         let rootCategories = [];
 
-        // If tree API already returns main categories
         if (Array.isArray(data?.mainCategories)) {
           rootCategories = data.mainCategories;
         } else if (Array.isArray(data?.tree)) {
           rootCategories = data.tree;
         } else {
-          // -----------------------------------------
-          // Old / flat API fallback
-          // -----------------------------------------
           const getParentId = (item) => {
             if (!item) return null;
 
@@ -180,18 +128,13 @@ export default function FeaturedCategories() {
           rootCategories = list.filter((item) => !getParentId(item));
         }
 
-        // -----------------------------------------
-        // Remove invalid categories
-        // -----------------------------------------
+        // অকেজো entry বাদ
         rootCategories = rootCategories.filter(
           (item) => item && (item._id || item.id || item.name || item.title),
         );
 
-        // -----------------------------------------
-        // Remove duplicate categories
-        // -----------------------------------------
+        // duplicate বাদ
         const uniqueCategories = [];
-
         const seen = new Set();
 
         for (const category of rootCategories) {
@@ -268,7 +211,7 @@ export default function FeaturedCategories() {
         ) : (
           /* Categories Grid */
           <div className="grid grid-cols-2 gap-x-5 gap-y-10 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 lg:gap-x-6 lg:gap-y-12">
-            {categories.map((category, index) => {
+            {categories.map((category) => {
               const categoryId =
                 category._id || category.id || category.slug || category.name;
 
@@ -276,6 +219,8 @@ export default function FeaturedCategories() {
                 category.name || category.title || category.label || "Category";
 
               const slug = makeSlug(category);
+              const imageUrl = getCategoryImage(category);
+              const showImage = Boolean(imageUrl) && !failedImages[categoryId];
 
               return (
                 <Link
@@ -285,24 +230,30 @@ export default function FeaturedCategories() {
                 >
                   {/* Image Container */}
                   <div className="relative flex h-[76px] w-[76px] items-center justify-center overflow-hidden rounded-2xl bg-gray-50 ring-1 ring-gray-100 transition-all duration-300 group-hover:bg-white group-hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] group-hover:ring-[#ff4b2b]/20 sm:h-[88px] sm:w-[88px]">
-                    <img
-                      src={
-                        category.image ||
-                        category.imageUrl ||
-                        category.thumbnail ||
-                        category.icon 
-                        
-                      }
-                      alt={categoryName}
-                      className="h-[70%] w-[70%] object-contain transition-transform duration-300 group-hover:scale-110"
-                      loading="lazy"
-                      onError={(event) => {
-                        event.currentTarget.onerror = null;
+                    {showImage ? (
+                      <img
+                        src={imageUrl}
+                        alt={categoryName}
+                        className="h-[70%] w-[70%] object-contain transition-transform duration-300 group-hover:scale-110"
+                        loading="lazy"
+                        referrerPolicy="no-referrer"
+                        onError={() => {
+                          console.warn(
+                            `Category image failed to load (${categoryName}):`,
+                            imageUrl,
+                          );
 
-                        event.currentTarget.src =
-                          categoryImages[index % categoryImages.length];
-                      }}
-                    />
+                          setFailedImages((prev) => ({
+                            ...prev,
+                            [categoryId]: true,
+                          }));
+                        }}
+                      />
+                    ) : (
+                      <span className="text-2xl font-bold text-gray-300 sm:text-3xl">
+                        {getInitial(categoryName)}
+                      </span>
+                    )}
                   </div>
 
                   {/* Category Name */}

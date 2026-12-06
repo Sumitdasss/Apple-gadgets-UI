@@ -9,7 +9,7 @@ const API_BASE = "https://apple-gadgets-ui-backend.vercel.app";
 // IMAGE HELPERS
 // =========================================
 
-// category এর ছবির URL বের করা (কয়েকটা সম্ভাব্য field দেখা হয়)
+
 const getCategoryImage = (category) => {
   const value =
     category?.image ||

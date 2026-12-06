@@ -720,7 +720,7 @@ const { addToCompare } = useCompareStore();
   type="button"
   onClick={() => {
     addToCompare(product);
-    router.push("/compare");
+    router.push("/Compair");
   }}
   className="flex items-center gap-1.5 text-orange-500 font-medium text-[13px] hover:text-orange-600 transition-colors"
 >

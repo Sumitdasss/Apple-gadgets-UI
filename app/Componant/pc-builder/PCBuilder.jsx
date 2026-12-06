@@ -31,6 +31,8 @@ import {
   Plus,
 } from "lucide-react";
 
+import useStore from "../../Store/store.js";
+
 import {
   BUILDER_STORAGE_KEY,
   getProductName,
@@ -261,6 +263,9 @@ function normalizeDesktopSubcategories(pcComponentsCategory) {
 // ==========================================
 
 export default function PCBuilder() {
+  // Cart store
+  const { addTocart } = useStore();
+
   const [build, setBuild] = useState({});
   const [categories, setCategories] = useState([]);
   const [hideEmpty, setHideEmpty] = useState(false);
@@ -269,6 +274,7 @@ export default function PCBuilder() {
   const [ckId, setCkId] = useState("");
   const [notice, setNotice] = useState("");
   const [categoryError, setCategoryError] = useState("");
+  const [addingToCart, setAddingToCart] = useState(false);
 
   // ========================================
   // INITIALIZE BUILDER
@@ -480,36 +486,42 @@ export default function PCBuilder() {
   };
 
   // ========================================
-  // ADD TO CART
+  // ADD TO CART (store এ সব সিলেক্টেড প্রোডাক্ট যোগ হবে)
   // ========================================
 
-  const addToCart = () => {
+  const addToCart = async () => {
     if (!selectedCount) {
       setNotice("Please select at least one component.");
       return;
     }
 
-    const items = Object.entries(build)
-      .filter(([, product]) => Boolean(product))
-      .map(([key, product]) => ({
-        category: key,
-        product,
-        productId: product?._id || product?.id,
-        quantity: 1,
-      }));
+    if (typeof addTocart !== "function") {
+      setNotice("Cart is not available right now.");
+      return;
+    }
 
-    window.dispatchEvent(
-      new CustomEvent("pc-builder:add-to-cart", {
-        detail: {
-          items,
-          total,
-        },
-      })
-    );
+    try {
+      setAddingToCart(true);
 
-    setNotice(
-      "PC Build prepared. Connect your cart listener to add the products."
-    );
+      const products = Object.values(build).filter(Boolean);
+
+      // একটার পর একটা সব প্রোডাক্ট কার্টে যোগ করা হচ্ছে
+      for (const product of products) {
+        await addTocart({
+          ...product,
+          quantity: 1,
+        });
+      }
+
+      setNotice(
+        `${products.length} component${products.length > 1 ? "s" : ""} added to cart successfully.`
+      );
+    } catch (error) {
+      console.error("Add to cart error:", error);
+      setNotice("Failed to add the PC Build to cart. Please try again.");
+    } finally {
+      setAddingToCart(false);
+    }
   };
 
   // ========================================
@@ -649,7 +661,8 @@ export default function PCBuilder() {
           <button
             type="button"
             onClick={addToCart}
-            className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors"
+            disabled={addingToCart}
+            className="flex items-center justify-center gap-2 rounded-xl border border-gray-200 bg-white px-3 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50 transition-colors disabled:cursor-not-allowed disabled:opacity-60"
           >
             <ShoppingCart size={17} />
             <span className="hidden xs:inline sm:inline">Add to cart</span>
@@ -796,10 +809,13 @@ export default function PCBuilder() {
         <button
           type="button"
           onClick={addToCart}
-          className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors shadow-sm sm:w-auto sm:px-7"
+          disabled={addingToCart}
+          className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-blue-600 px-6 py-3.5 text-sm font-medium text-white hover:bg-blue-700 transition-colors shadow-sm disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-7"
         >
           <ShoppingCart size={18} />
-          Add Build to Cart · {formatBDT(total)}
+          {addingToCart
+            ? "Adding..."
+            : `Add Build to Cart · ${formatBDT(total)}`}
         </button>
       </div>
     </main>

@@ -54,30 +54,22 @@ const services = [
   },
 ];
 
-export default function Banner() {
-  const [banners, setBanners] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+// Component er baire thake, tai route change holeo muche jay na
+const CACHE_TIME = 5 * 60 * 1000; // 5 minutes
+let bannersPromise = null;
+let cachedBanners = null;
+let cachedAt = 0;
 
-  // Only keep a ref – no extra state for the instance
-  const swiperRef = useRef(null);
+function getBanners() {
+  const isExpired = cachedAt && Date.now() - cachedAt > CACHE_TIME;
 
-  useEffect(() => {
-    const controller = new AbortController();
+  if (!bannersPromise || isExpired) {
+    cachedAt = 0;
 
-    async function fetchBanners() {
-      try {
-        setLoading(true);
-        setError("");
-
-        const response = await fetch(
-          `${API_URL}/api/landing-pages/published/banners`,
-          {
-            cache: "no-store",
-            signal: controller.signal,
-          }
-        );
-
+    bannersPromise = fetch(`${API_URL}/api/landing-pages/published/banners`, {
+      cache: "no-store",
+    })
+      .then(async (response) => {
         if (!response.ok) {
           throw new Error(`Banner API error: ${response.status}`);
         }
@@ -88,22 +80,49 @@ export default function Banner() {
           throw new Error("Invalid banner API response");
         }
 
-        setBanners(result.data);
-      } catch (err) {
-        if (err.name !== "AbortError") {
-          console.error("Banner fetch error:", err);
+        cachedBanners = result.data;
+        cachedAt = Date.now();
+        return result.data;
+      })
+      .catch((err) => {
+        bannersPromise = null; // fail hole porer bar abar try korbe
+        throw err;
+      });
+  }
+
+  return bannersPromise;
+}
+
+export default function Banner() {
+  const [banners, setBanners] = useState(() => cachedBanners || []);
+  const [loading, setLoading] = useState(() => !cachedBanners);
+  const [error, setError] = useState("");
+
+  // Only keep a ref – no extra state for the instance
+  const swiperRef = useRef(null);
+
+  useEffect(() => {
+    let active = true;
+
+    getBanners()
+      .then((data) => {
+        if (active) setBanners(data);
+      })
+      .catch((err) => {
+        console.error("Banner fetch error:", err);
+
+        // Purono data thakle error na dekhiye setai rakhbe
+        if (active && !cachedBanners) {
           setError(err.message || "Failed to load banners");
         }
-      } finally {
-        if (!controller.signal.aborted) {
-          setLoading(false);
-        }
-      }
-    }
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
-    fetchBanners();
-
-    return () => controller.abort();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleSwiper = (swiper) => {

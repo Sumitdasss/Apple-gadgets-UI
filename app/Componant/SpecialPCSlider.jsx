@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect, useState } from "react";
@@ -142,17 +141,12 @@ export default function SpecialPCSlider() {
       const results = await Promise.all(
         categories.map(async (category) => {
           try {
-            const products = await fetchCategory(
-              category,
-              controller.signal
-            );
-
+            const products = await fetchCategory(category, controller.signal);
             return [category.slug, products];
           } catch (error) {
             if (controller.signal.aborted) return null;
 
             console.error(`${category.label} fetch error:`, error);
-
             return [category.slug, null];
           }
         })
@@ -185,13 +179,10 @@ export default function SpecialPCSlider() {
   return (
     <section className="w-full overflow-hidden bg-white py-6 sm:py-8">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8">
-
         {/* HEADER */}
-
         <div className="mb-6 flex items-center justify-between gap-4">
           <h2 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
             <span className="text-gray-950">AG </span>
-
             <span className="bg-gradient-to-r from-red-500 via-orange-400 to-purple-600 bg-clip-text text-transparent">
               Computers
             </span>
@@ -217,7 +208,6 @@ export default function SpecialPCSlider() {
         </div>
 
         {/* CATEGORY PILLS */}
-
         <div className="mb-10 flex gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {categories.map((category) => {
             const active = activeCategory === category.slug;
@@ -240,7 +230,6 @@ export default function SpecialPCSlider() {
         </div>
 
         {/* LOADING */}
-
         {loading && (
           <div className="flex gap-4 overflow-hidden">
             {Array.from({ length: 5 }).map((_, index) => (
@@ -253,11 +242,9 @@ export default function SpecialPCSlider() {
         )}
 
         {/* ERROR */}
-
         {!loading && error && (
           <div className="py-12 text-center text-sm text-red-500">
             প্রোডাক্ট লোড করা যায়নি।
-
             <button
               type="button"
               onClick={retry}
@@ -269,7 +256,6 @@ export default function SpecialPCSlider() {
         )}
 
         {/* EMPTY */}
-
         {!loading && !error && products.length === 0 && (
           <div className="rounded-xl bg-gray-50 py-12 text-center text-gray-500">
             এই ক্যাটাগরিতে কোনো প্রোডাক্ট পাওয়া যায়নি।
@@ -277,7 +263,6 @@ export default function SpecialPCSlider() {
         )}
 
         {/* PRODUCTS */}
-
         {!loading && !error && products.length > 0 && (
           <Swiper
             key={activeCategory}
@@ -341,7 +326,6 @@ export default function SpecialPCSlider() {
                     className="group flex h-full flex-col overflow-hidden rounded-[20px] border border-gray-200 bg-white transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
                   >
                     {/* IMAGE */}
-
                     <div className="relative flex aspect-square items-center justify-center overflow-hidden p-3 sm:p-4">
                       <img
                         src={imageSrc}
@@ -356,7 +340,6 @@ export default function SpecialPCSlider() {
                     </div>
 
                     {/* DETAILS */}
-
                     <div className="flex flex-1 flex-col px-4 pb-4">
                       <h3 className="mb-2 line-clamp-2 min-h-[48px] text-base font-semibold leading-6 text-gray-900">
                         {product.name}
@@ -364,9 +347,7 @@ export default function SpecialPCSlider() {
 
                       <div className="mt-auto flex flex-wrap items-center gap-x-2 gap-y-1">
                         <span className="text-lg font-bold text-gray-950">
-                          {formatPrice(
-                            hasDiscount ? discountPrice : price
-                          )}
+                          {formatPrice(hasDiscount ? discountPrice : price)}
                         </span>
                       </div>
 
@@ -393,7 +374,6 @@ export default function SpecialPCSlider() {
       </div>
 
       {/* SWIPER STYLING */}
-
       <style jsx global>{`
         .ag-computer-swiper .swiper-pagination {
           bottom: 0;

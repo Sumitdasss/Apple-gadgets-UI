@@ -28,9 +28,124 @@ const getInitial = (name) =>
     .charAt(0)
     .toUpperCase();
 
+// =========================================
+// PROMISE CACHE
+// =========================================
+// Component er baire thake, tai route change holeo muche jay na
+const CACHE_TIME = 5 * 60 * 1000; // 5 minutes
+let categoriesPromise = null;
+let cachedCategories = null;
+let cachedAt = 0;
+
+// =========================================
+// NORMALIZE CATEGORY DATA
+// =========================================
+const normalizeCategories = (data) => {
+  if (Array.isArray(data?.categories)) return data.categories;
+  if (Array.isArray(data?.data)) return data.data;
+  if (Array.isArray(data)) return data;
+  if (Array.isArray(data?.mainCategories)) return data.mainCategories;
+  if (Array.isArray(data?.tree)) return data.tree;
+
+  return [];
+};
+
+const fetchCategories = async () => {
+  const endpoint = `${API_BASE}/category/tree`;
+
+  const response = await fetch(endpoint, {
+    method: "GET",
+    cache: "no-store",
+  });
+
+  const text = await response.text();
+
+  if (!response.ok) {
+    console.error("Category API error:", response.status, text);
+    throw new Error(`Category API returned ${response.status}`);
+  }
+
+  let data;
+
+  try {
+    data = JSON.parse(text);
+  } catch (jsonError) {
+    console.error("Category API did not return JSON:", text);
+    throw new Error("Category API returned invalid JSON");
+  }
+
+  const list = normalizeCategories(data);
+
+  // Featured section এ MAIN category গুলো দেখানো হবে
+  let rootCategories = [];
+
+  if (Array.isArray(data?.mainCategories)) {
+    rootCategories = data.mainCategories;
+  } else if (Array.isArray(data?.tree)) {
+    rootCategories = data.tree;
+  } else {
+    const getParentId = (item) => {
+      if (!item) return null;
+
+      return (
+        item.parent?._id ||
+        item.parent?.id ||
+        item.parent ||
+        item.mainCategory?._id ||
+        item.mainCategory?.id ||
+        item.mainCategory ||
+        null
+      );
+    };
+
+    rootCategories = list.filter((item) => !getParentId(item));
+  }
+
+  // অকেজো entry বাদ
+  rootCategories = rootCategories.filter(
+    (item) => item && (item._id || item.id || item.name || item.title),
+  );
+
+  // duplicate বাদ
+  const uniqueCategories = [];
+  const seen = new Set();
+
+  for (const category of rootCategories) {
+    const id =
+      category._id || category.id || category.slug || category.name;
+
+    const key = String(id).trim().toLowerCase();
+
+    if (!seen.has(key)) {
+      seen.add(key);
+      uniqueCategories.push(category);
+    }
+  }
+
+  cachedCategories = uniqueCategories;
+  cachedAt = Date.now();
+
+  return uniqueCategories;
+};
+
+function getCategories() {
+  const isExpired = cachedAt && Date.now() - cachedAt > CACHE_TIME;
+
+  if (!categoriesPromise || isExpired) {
+    cachedAt = 0;
+
+    categoriesPromise = fetchCategories().catch((error) => {
+      categoriesPromise = null; // fail hole porer bar abar try korbe
+      throw error;
+    });
+  }
+
+  return categoriesPromise;
+}
+
 export default function FeaturedCategories() {
-  const [categories, setCategories] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [categories, setCategories] = useState(() => cachedCategories || []);
+  const [loading, setLoading] = useState(() => !cachedCategories);
 
   // যে category গুলোর ছবি লোড হয়নি তাদের key এখানে থাকবে
   const [failedImages, setFailedImages] = useState({});
@@ -56,119 +171,25 @@ export default function FeaturedCategories() {
   };
 
   // =========================================
-  // NORMALIZE CATEGORY DATA
-  // =========================================
-  const normalizeCategories = (data) => {
-    if (Array.isArray(data?.categories)) return data.categories;
-    if (Array.isArray(data?.data)) return data.data;
-    if (Array.isArray(data)) return data;
-    if (Array.isArray(data?.mainCategories)) return data.mainCategories;
-    if (Array.isArray(data?.tree)) return data.tree;
-
-    return [];
-  };
-
-  // =========================================
   // LOAD CATEGORIES
   // =========================================
   useEffect(() => {
-    let cancelled = false;
+    let active = true;
 
-    const loadCategories = async () => {
-      try {
-        setLoading(true);
-
-        const endpoint = `${API_BASE}/category/tree`;
-
-        const response = await fetch(endpoint, {
-          method: "GET",
-          cache: "no-store",
-        });
-
-        const text = await response.text();
-
-        if (!response.ok) {
-          console.error("Category API error:", response.status, text);
-          throw new Error(`Category API returned ${response.status}`);
-        }
-
-        let data;
-
-        try {
-          data = JSON.parse(text);
-        } catch (jsonError) {
-          console.error("Category API did not return JSON:", text);
-          throw new Error("Category API returned invalid JSON");
-        }
-
-        const list = normalizeCategories(data);
-
-        // Featured section এ MAIN category গুলো দেখানো হবে
-        let rootCategories = [];
-
-        if (Array.isArray(data?.mainCategories)) {
-          rootCategories = data.mainCategories;
-        } else if (Array.isArray(data?.tree)) {
-          rootCategories = data.tree;
-        } else {
-          const getParentId = (item) => {
-            if (!item) return null;
-
-            return (
-              item.parent?._id ||
-              item.parent?.id ||
-              item.parent ||
-              item.mainCategory?._id ||
-              item.mainCategory?.id ||
-              item.mainCategory ||
-              null
-            );
-          };
-
-          rootCategories = list.filter((item) => !getParentId(item));
-        }
-
-        // অকেজো entry বাদ
-        rootCategories = rootCategories.filter(
-          (item) => item && (item._id || item.id || item.name || item.title),
-        );
-
-        // duplicate বাদ
-        const uniqueCategories = [];
-        const seen = new Set();
-
-        for (const category of rootCategories) {
-          const id =
-            category._id || category.id || category.slug || category.name;
-
-          const key = String(id).trim().toLowerCase();
-
-          if (!seen.has(key)) {
-            seen.add(key);
-            uniqueCategories.push(category);
-          }
-        }
-
-        if (!cancelled) {
-          setCategories(uniqueCategories);
-        }
-      } catch (error) {
+    getCategories()
+      .then((data) => {
+        if (active) setCategories(data);
+      })
+      .catch((error) => {
+        // fail hole purono data (thakle) screen e thekei jabe
         console.error("Featured categories loading error:", error);
-
-        if (!cancelled) {
-          setCategories([]);
-        }
-      } finally {
-        if (!cancelled) {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadCategories();
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
 
     return () => {
-      cancelled = true;
+      active = false;
     };
   }, []);
 
